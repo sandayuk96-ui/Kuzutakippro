@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Hayvan Takip</title>
+<style>
+    body {
+        font-family: Arial;
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    /* Temalar */
+    :root { --bg: #F4FFF4; --card: white; --text: #222; --accent: #4CAF50; }
+    .tema-mavi { --bg: #F0F8FF; --card: white; --text: #222; --accent: #2196F3; }
+    .tema-siyah { --bg: #222; --card: #333; --text: #eee; --accent: #555; }
+    .tema-ebru { --bg: #E0D4F7; --card: #F9F2FF; --text: #333; --accent: #A974FF; }
+    .tema-yesil { --bg: #F4FFF4; --card: white; --text: #222; --accent: #4CAF50; }
+    .tema-zevk { --bg: #FFF5E1; --card: #FFF8F0; --text: #222; --accent: #FF8C42; }
+
+    header {
+        background: var(--accent);
+        color: white;
+        padding: 10px;
+        font-size: 20px;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .btn {
+        background: var(--accent);
+        color: white;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        margin-top: 6px;
+    }
+
+    .liste-item {
+        background: var(--card);
+        padding: 10px;
+        margin: 5px;
+        border-radius: 6px;
+        display: flex;
+        justify-content: space-between;
+        border: 1px solid #ddd;
+    }
+
+    .kart {
+        background: var(--card);
+        padding: 15px;
+        margin: 10px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+    }
+
+    img.hayvan-foto {
+        width: 90px;  
+        height: 90px;
+        border-radius: 6px;
+        object-fit: cover;
+        margin-bottom: 10px;
+        border: 1px solid #bbb;
+    }
+
+    #ayarlar {
+        position: fixed;
+        top: 0;
+        right: -250px;
+        width: 250px;
+        height: 100%;
+        background: var(--card);
+        border-left: 2px solid #ddd;
+        padding: 15px;
+        transition: 0.3s;
+    }
+
+    #ayarlar.aktif {
+        right: 0;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    Hayvan Takip
+    <button onclick="ayarlarAc()" class="btn">⚙️</button>
+</header>
+
+<div style="padding:10px;">
+    <button class="btn" onclick="yeniHayvan()">+ Hayvan Ekle</button>
+
+    <h3>Koyunlar</h3>
+    <div id="koyunListe"></div>
+
+    <h3>Kuzular</h3>
+    <div id="kuzuListe"></div>
+
+    <h3>Koçlar</h3>
+    <div id="kocListe"></div>
+</div>
+
+<!-- AYARLAR MENÜSÜ -->
+<div id="ayarlar">
+    <h3>Tema Seç</h3>
+    <label><input type="radio" name="tema" value="tema-yesil" checked onchange="temaDegis('tema-yesil')"> Yeşil</label><br>
+    <label><input type="radio" name="tema" value="tema-mavi" onchange="temaDegis('tema-mavi')"> Mavi</label><br>
+    <label><input type="radio" name="tema" value="tema-siyah" onchange="temaDegis('tema-siyah')"> Siyah</label><br>
+    <label><input type="radio" name="tema" value="tema-ebru" onchange="temaDegis('tema-ebru')"> Ebru</label><br>
+    <label><input type="radio" name="tema" value="tema-zevk" onchange="temaDegis('tema-zevk')"> Zevk</label><br>
+
+    <button class="btn" onclick="ayarlarKapat()" style="margin-top:20px;">Kapat</button>
+</div>
+
+<!-- KART GÖRÜNTÜLEME -->
+<div id="kartAlani"></div>
+
+<script>
+let hayvanlar = JSON.parse(localStorage.getItem("hayvanlar") || "[]");
+
+function kaydet() {
+    localStorage.setItem("hayvanlar", JSON.stringify(hayvanlar));
+}
+
+function guncelleListeler() {
+    document.getElementById("koyunListe").innerHTML = "";
+    document.getElementById("kuzuListe").innerHTML = "";
+    document.getElementById("kocListe").innerHTML = "";
+
+    hayvanlar.forEach(h => {
+        let div = document.createElement("div");
+        div.className = "liste-item";
+        div.innerHTML = `<span>${h.isim} - ${h.tarih}</span>
+            <button class="btn" onclick="kartGoster('${h.id}')">Aç</button>`;
+
+        if (h.tur === "Koyun") document.getElementById("koyunListe").appendChild(div);
+        if (h.tur === "Kuzu") document.getElementById("kuzuListe").appendChild(div);
+        if (h.tur === "Koç") document.getElementById("kocListe").appendChild(div);
+    });
+}
+
+function yeniHayvan() {
+    let id = Date.now();
+    let isim = prompt("İsim:");
+    if (!isim) return;
+
+    let tur = prompt("Tür (Koyun / Kuzu / Koç):");
+    let tarih = prompt("Tarih (gg.aa.yyyy):");
+
+    let foto = "";
+    let input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.capture = "camera";
+
+    input.onchange = e => {
+        let reader = new FileReader();
+        reader.onload = () => {
+            foto = reader.result;
+            hayvanlar.push({ id, isim, tur, tarih, foto });
+            kaydet();
+            guncelleListeler();
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    };
+
+    input.click();
+}
+
+function kartGoster(id) {
+    let h = hayvanlar.find(x => x.id == id);
+
+    document.getElementById("kartAlani").innerHTML = `
+        <div class="kart">
+            <img src="${h.foto}" class="hayvan-foto">
+            <h2>${h.isim}</h2>
+            <p>Tür: ${h.tur}</p>
+            <p>Tarih: ${h.tarih}</p>
+            <button class="btn" onclick="duzenle('${id}')">Düzenle</button>
+            <button class="btn" onclick="sil('${id}')">Sil</button>
+        </div>
+    `;
+}
+
+function duzenle(id) {
+    let h = hayvanlar.find(x => x.id == id);
+
+    let yeniIsim = prompt("Yeni isim:", h.isim);
+    if (yeniIsim) h.isim = yeniIsim;
+
+    let yeniTarih = prompt("Yeni tarih:", h.tarih);
+    if (yeniTarih) h.tarih = yeniTarih;
+
+    kaydet();
+    guncelleListeler();
+    kartGoster(id);
+}
+
+function sil(id) {
+    hayvanlar = hayvanlar.filter(x => x.id != id);
+    kaydet();
+    guncelleListeler();
+    document.getElementById("kartAlani").innerHTML = "";
+}
+
+function ayarlarAc() {
+    document.getElementById("ayarlar").classList.add("aktif");
+}
+
+function ayarlarKapat() {
+    document.getElementById("ayarlar").classList.remove("aktif");
+}
+
+function temaDegis(t){
+    document.body.classList.remove("tema-mavi","tema-siyah","tema-ebru","tema-yesil","tema-zevk");
+    document.body.classList.add(t);
+    localStorage.setItem("tema", t);
+}
+
+let kayitliTema = localStorage.getItem("tema");
+if(kayitliTema) temaDegis(kayitliTema);
+
+guncelleListeler();
+</script>
+
+</body>
+</html>
